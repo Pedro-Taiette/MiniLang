@@ -501,3 +501,45 @@ de bytecode, a máquina virtual, os três comandos e os testes de integração.
 - A VM para depois de 1.000.000 de instruções, para um laço infinito não travar a execução.
 - Aninhamento muito profundo é recusado com diagnóstico em vez de estourar a pilha do Python:
   perto de 75 níveis de parênteses, ou uma expressão com mais de 300 operadores em sequência.
+
+## Arquitetura do compilador
+
+A MiniLang é organizada em etapas independentes, responsáveis pela análise,
+tradução e execução do código-fonte. O diagrama apresenta o fluxo de
+compilação, os artefatos intermediários e os mecanismos de inspeção
+e controle da máquina virtual.
+
+```mermaid
+flowchart TD
+    A["Código-fonte (.min)"] --> B["Análise léxica"]
+    B -->|Tokens| C["Análise sintática"]
+    C -->|AST| D["Análise semântica"]
+    D -->|AST anotada| E["Representação intermediária"]
+    E --> F["Geração de bytecode"]
+    F -->|Artefato .bc| G["Máquina virtual"]
+    G --> H["Saída do programa"]
+
+    I["Gramática / FIRST / FOLLOW / LL(1)"] -.-> C
+    D -.-> J["Tabela de símbolos"]
+    F -.-> K["Mapa de memória"]
+    G -.-> L["Trace: PC, instruções, pilha e memória"]
+    M["Limite de passos"] -.-> G
+
+    classDef entrada fill:#334155,color:#fff,stroke:#1e293b
+    classDef compilacao fill:#dbeafe,color:#1e3a8a,stroke:#2563eb
+    classDef execucao fill:#dcfce7,color:#14532d,stroke:#16a34a
+    classDef inspecao fill:#f3e8ff,color:#581c87,stroke:#9333ea
+
+    class A,H entrada
+    class B,C,D,E,F compilacao
+    class G execucao
+    class I,J,K,L,M inspecao
+```
+
+O comando `compilador.py` realiza as etapas de compilação e gera o
+artefato de bytecode. O comando `vm.py` executa um artefato previamente
+compilado, enquanto `main.py` integra a compilação e a execução.
+
+As opções `--trace` e `--step-limit` permitem, respectivamente,
+acompanhar o estado interno da máquina virtual e controlar o limite
+de passos durante a execução.
