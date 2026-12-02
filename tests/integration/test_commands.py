@@ -211,3 +211,70 @@ def test_the_three_commands_from_the_command_line(tmp_path):
 
     both = command("main.py", source)
     assert (both.returncode, both.stdout, both.stderr) == (0, "14\n", "")
+
+# --- Rastreamento da maquina virtual ---
+def test_integrated_command_with_trace(tmp_path, capsys):
+    source = write(tmp_path, "programa.min", EXAMPLE)
+
+    assert integrated.main([source, "--trace"]) == 0
+
+    captured = capsys.readouterr()
+    assert captured.out == "14\n"
+    assert "[trace] PC=0" in captured.err
+    assert "instrucao=HALT" in captured.err
+    assert "pilha=" in captured.err
+    assert "memoria=" in captured.err
+
+
+def test_vm_with_trace(tmp_path, capsys):
+    source = write(tmp_path, "programa.min", EXAMPLE)
+    bytecode = str(tmp_path / "programa.bc")
+
+    assert compilador.main([source, "-o", bytecode]) == 0
+    capsys.readouterr()
+
+    assert vm.main([bytecode, "--trace"]) == 0
+
+    captured = capsys.readouterr()
+    assert captured.out == "14\n"
+    assert "[trace] PC=0" in captured.err
+    assert "instrucao=HALT" in captured.err
+
+
+def test_vm_without_trace(tmp_path, capsys):
+    source = write(tmp_path, "programa.min", EXAMPLE)
+    bytecode = str(tmp_path / "programa.bc")
+
+    assert compilador.main([source, "-o", bytecode]) == 0
+    capsys.readouterr()
+
+    assert vm.main([bytecode]) == 0
+
+    captured = capsys.readouterr()
+    assert captured.out == "14\n"
+    assert captured.err == ""
+
+
+def test_trace_respects_step_limit(tmp_path, capsys):
+    source = write(tmp_path, "programa.min", EXAMPLE)
+
+    assert integrated.main([
+        source, "--trace", "--step-limit", "2"
+    ]) == 2
+
+    captured = capsys.readouterr()
+    assert captured.err.count("[trace]") == 2
+    assert "limite de 2 passos excedido" in captured.err
+
+
+def test_trace_preserves_loop_output(tmp_path):
+    source = write(tmp_path, "laco.min", LOOP % 2)
+
+    normal = command("main.py", source)
+    traced = command("main.py", source, "--trace")
+
+    assert normal.returncode == 0
+    assert traced.returncode == 0
+    assert normal.stdout == traced.stdout == "2\n1\ntrue\n"
+    assert normal.stderr == ""
+    assert "[trace]" in traced.stderr
