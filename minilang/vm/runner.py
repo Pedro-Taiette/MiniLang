@@ -18,7 +18,7 @@ def run_bytecode(text: str, output, errors, step_limit=None, trace = False) -> i
     trace_output = errors if trace else None
 
     if step_limit is None:
-        machine = VirtualMachine(artifact)
+        machine = VirtualMachine(artifact, trace=trace_output)
     else:
         machine = VirtualMachine(artifact, step_limit=step_limit, trace=trace_output)
     failure = None
