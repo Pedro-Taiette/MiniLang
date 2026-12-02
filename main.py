@@ -44,7 +44,8 @@ def main(arguments=None) -> int:
         result.artifact.to_json(),
         sys.stdout,
         sys.stderr,
-        step_limit=options.step_limit
+        step_limit=options.step_limit, 
+        trace=options.trace
     )
 
 

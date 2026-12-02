@@ -66,7 +66,11 @@ class VirtualMachine:
             instruction = instructions[self.pc]
             if self.trace is not None:
                 print(
-                    f"[trace] PC={self.pc} | {instruction} | pilha={self.stack!r}",
+                    f"[trace] PC={self.pc} | "
+                    f"instrucao={instruction.opcode} | " 
+                    f"argumento={instruction.argument!r} | "
+                    f"pilha={self.stack!r} | "
+                    f"memoria={self.memory!r}",
                     file=self.trace
                 )
 

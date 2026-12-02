@@ -75,11 +75,11 @@ flowchart LR
 | :--- | :--- |
 | **Pedro** | Analisador léxico: alfabeto, classes léxicas e o lexer manual com cursor. Organização do projeto em pacotes por etapa, classes base `Cursor` e `Diagnostic` e formato do bytecode. Revisão e integração do código do grupo |
 | **Thiago** | Primeiros testes automatizados e o fluxo do `main.py` com os diagnósticos. Suporte a `bool`, operadores lógicos e blocos no lexer e no parser, e o exemplo de erros semânticos. Revisão final dos testes e da documentação |
-| **Graziella** | Criação do parser e o catálogo da gramática, com os conjuntos FIRST e FOLLOW e a verificação da condição LL(1) |
+| **Graziella** | Desenvolvimento do parser e do catálogo da gramática, cálculo dos conjuntos FIRST e FOLLOW e verificação da condição LL(1). Aprimoramento do rastreamento da máquina virtual, implementação e integração da opção `--trace` nos comandos `main.py` e `vm.py`, integração ao executor de bytecode, desenvolvimento de cinco testes automatizados de integração e atualização da documentação técnica do projeto |
 | **Arthur** | Nós da AST e o visualizador textual da árvore. Classes base `Node`, `Expression` e `Visitor`, análise semântica (tabela de símbolos, escopos e tipos) e representação intermediária. Integração das etapas, os três comandos, programas de exemplo, testes de aceitação e documentação |
-| **Leticia** | Comandos no parser: programa, lista de itens, declaração, atribuição e saída |
+| **Leticia** | Implementação dos comandos no parser: programa, lista de itens, declaração, atribuição e saída. Implementação do limite configurável de passos da máquina virtual (`--step-limit`), elaboração do exemplo com expressões booleanas e estruturas de repetição e desenvolvimento de teste de comparação de bytecode. |
 | **Marcos** | Esqueleto do parser, com o cursor de tokens e o diagnóstico de erro, e as extensões `if`, `while` e `for`. Gerador de bytecode, com a resolução dos saltos e o mapa de origem, e a máquina virtual de pilha |
-| **Jhenifer** | Expressões aritméticas com associatividade à esquerda e os testes de precedência |
+| **Jhenifer** | Implementação das expressões aritméticas com associatividade à esquerda e desenvolvimento de testes de precedência e associatividade. Implementação inicial do rastreamento da execução da máquina virtual e inclusão do mapa de memória na inspeção do bytecode. |
 
 ## Como usar
 
@@ -127,6 +127,90 @@ $ python main.py examples/validos/fatorial.min
 > O `main.py` entrega à VM o bytecode da compilação que acabou de fazer e não lê nenhum `.bc` do
 > disco. Um erro de compilação nunca executa um bytecode antigo que tenha sobrado na pasta.
 
+### Rastrear a execução da máquina virtual
+
+A opção `--trace` permite acompanhar a execução das instruções de bytecode,
+exibindo o estado interno da máquina virtual antes de cada instrução.
+
+Pode ser utilizada tanto na execução integrada quanto na execução de um
+bytecode previamente compilado:
+
+```console
+python main.py examples/validos/exemplo_enunciado.min --trace
+python compilador.py examples/validos/exemplo_enunciado.min -o programa.bc
+python vm.py programa.bc --trace
+```
+
+Cada registro do rastreamento apresenta:
+
+| Campo | Significado |
+| :--- | :--- |
+| `PC` | índice da instrução atual |
+| `instrucao` | operação de bytecode |
+| `argumento` | argumento associado à instrução |
+| `pilha` | estado atual da pilha de operandos |
+| `memoria` | estado atual das posições de memória |
+
+Exemplo dos primeiros registros:
+
+```text
+[trace] PC=0 | instrucao=PUSH_INT | argumento=0 | pilha=[] | memoria=[None, None, None]
+[trace] PC=1 | instrucao=STORE | argumento=0 | pilha=[0] | memoria=[None, None, None]
+```
+
+O rastreamento é enviado para `stderr`, mantendo a saída original do programa
+em `stdout`. Por padrão, o modo trace permanece desativado.
+
+A funcionalidade permite acompanhar operações aritméticas, alterações na
+memória, manipulação da pilha e saltos durante a execução.
+
+### Limitar a execução da máquina virtual
+
+A opção `--step-limit` permite definir a quantidade máxima de instruções
+que a máquina virtual pode processar durante uma execução.
+
+Por padrão, o limite é de 1.000.000 de passos, evitando que programas com
+laços infinitos permaneçam em execução indefinidamente.
+
+```console
+python main.py examples/validos/exemplo_enunciado.min --step-limit 100
+python vm.py programa.bc --step-limit 100
+```
+
+O limite deve ser um número inteiro maior que zero. Caso seja excedido,
+a máquina virtual interrompe a execução, apresenta um diagnóstico e
+retorna o código de saída 2.
+
+Também é possível combinar o limite de passos com o modo trace:
+
+```console
+python main.py examples/validos/exemplo_enunciado.min --trace --step-limit 100
+```
+### Inspecionar o mapa de memória
+
+O mapa de memória apresenta a relação entre as posições de memória da
+máquina virtual, os identificadores internos e seus respectivos tipos.
+
+Essa funcionalidade auxilia na compreensão da tradução da representação
+intermediária para o bytecode.
+
+Para visualizar o mapa de memória junto às demais etapas da compilação:
+
+```console
+python main.py examples/validos/exemplo_enunciado.min --tudo
+```
+
+Exemplo de mapeamento:
+
+| Posição | Identificador interno | Tipo |
+| :--- | :--- | :--- |
+| 0 | s0 | int |
+| 1 | t1 | int |
+| 2 | t2 | int |
+
+O mapa permite identificar as posições destinadas às variáveis e aos
+temporários gerados durante a compilação.
+
 ### Quando há erro
 
 Os diagnósticos saem na saída de erro, com a fase, a linha e a coluna:
@@ -148,6 +232,7 @@ $ python main.py examples/invalidos/execucao.min
 | `0` | sucesso |
 | `1` | erro de compilação (léxico, sintático ou semântico) |
 | `2` | erro de execução |
+
 
 ### Inspecionar as etapas
 
@@ -384,13 +469,12 @@ Há um arquivo de teste por etapa, em `tests/`, mais os de integração:
 | `vm/test_machine.py` | cada instrução e cada diagnóstico, com bytecode escrito à mão |
 | `integration/test_acceptance.py` | os testes de referência da seção G do enunciado |
 | `integration/test_examples.py` | os programas de `examples/` e as evidências |
-| `integration/test_commands.py` | os três comandos |
-
+| `integration/test_commands.py` | os três comandos, modo trace, limite de passos e preservação da saída do programa |
 Os programas de `examples/` têm o resultado esperado em `test_examples.py`:
 
 | Pasta | Programas |
 | :--- | :--- |
-| `examples/validos/` | `exemplo_enunciado`, `expressoes`, `fatorial`, `fibonacci`, `primos`, `mdc`, `escopos` e `extensoes` |
+| `examples/validos/` | `exemplo_enunciado`, `expressoes`, `fatorial`, `fibonacci`, `primos`, `mdc`, `escopos`, `extensoes` e `booleanos_e_laco` |
 | `examples/fronteira/` | `vazio`, `blocos_vazios`, `formatacao` (CRLF, TAB e nomes como `ANDx`) e `limites` |
 | `examples/invalidos/` | `lexico`, `sintatico`, `semantico` e `execucao`, um por fase |
 
@@ -417,3 +501,45 @@ de bytecode, a máquina virtual, os três comandos e os testes de integração.
 - A VM para depois de 1.000.000 de instruções, para um laço infinito não travar a execução.
 - Aninhamento muito profundo é recusado com diagnóstico em vez de estourar a pilha do Python:
   perto de 75 níveis de parênteses, ou uma expressão com mais de 300 operadores em sequência.
+
+## Arquitetura do compilador
+
+A MiniLang é organizada em etapas independentes, responsáveis pela análise,
+tradução e execução do código-fonte. O diagrama apresenta o fluxo de
+compilação, os artefatos intermediários e os mecanismos de inspeção
+e controle da máquina virtual.
+
+```mermaid
+flowchart TD
+    A["Código-fonte (.min)"] --> B["Análise léxica"]
+    B -->|Tokens| C["Análise sintática"]
+    C -->|AST| D["Análise semântica"]
+    D -->|AST anotada| E["Representação intermediária"]
+    E --> F["Geração de bytecode"]
+    F -->|Artefato .bc| G["Máquina virtual"]
+    G --> H["Saída do programa"]
+
+    I["Gramática / FIRST / FOLLOW / LL(1)"] -.-> C
+    D -.-> J["Tabela de símbolos"]
+    F -.-> K["Mapa de memória"]
+    G -.-> L["Trace: PC, instruções, pilha e memória"]
+    M["Limite de passos"] -.-> G
+
+    classDef entrada fill:#334155,color:#fff,stroke:#1e293b
+    classDef compilacao fill:#dbeafe,color:#1e3a8a,stroke:#2563eb
+    classDef execucao fill:#dcfce7,color:#14532d,stroke:#16a34a
+    classDef inspecao fill:#f3e8ff,color:#581c87,stroke:#9333ea
+
+    class A,H entrada
+    class B,C,D,E,F compilacao
+    class G execucao
+    class I,J,K,L,M inspecao
+```
+
+O comando `compilador.py` realiza as etapas de compilação e gera o
+artefato de bytecode. O comando `vm.py` executa um artefato previamente
+compilado, enquanto `main.py` integra a compilação e a execução.
+
+As opções `--trace` e `--step-limit` permitem, respectivamente,
+acompanhar o estado interno da máquina virtual e controlar o limite
+de passos durante a execução.
