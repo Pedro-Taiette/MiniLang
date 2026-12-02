@@ -470,6 +470,7 @@ Há um arquivo de teste por etapa, em `tests/`, mais os de integração:
 | `integration/test_acceptance.py` | os testes de referência da seção G do enunciado |
 | `integration/test_examples.py` | os programas de `examples/` e as evidências |
 | `integration/test_commands.py` | os três comandos, modo trace, limite de passos e preservação da saída do programa |
+
 Os programas de `examples/` têm o resultado esperado em `test_examples.py`:
 
 | Pasta | Programas |
