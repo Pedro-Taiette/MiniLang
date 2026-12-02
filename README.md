@@ -75,11 +75,11 @@ flowchart LR
 | :--- | :--- |
 | **Pedro** | Analisador léxico: alfabeto, classes léxicas e o lexer manual com cursor. Organização do projeto em pacotes por etapa, classes base `Cursor` e `Diagnostic` e formato do bytecode. Revisão e integração do código do grupo |
 | **Thiago** | Primeiros testes automatizados e o fluxo do `main.py` com os diagnósticos. Suporte a `bool`, operadores lógicos e blocos no lexer e no parser, e o exemplo de erros semânticos. Revisão final dos testes e da documentação |
-| **Graziella** | Criação do parser e o catálogo da gramática, com os conjuntos FIRST e FOLLOW e a verificação da condição LL(1) |
+| **Graziella** | Desenvolvimento do parser e do catálogo da gramática, cálculo dos conjuntos FIRST e FOLLOW e verificação da condição LL(1). Aprimoramento do rastreamento da máquina virtual, implementação e integração da opção `--trace` nos comandos `main.py` e `vm.py`, integração ao executor de bytecode, desenvolvimento de cinco testes automatizados de integração e atualização da documentação técnica do projeto |
 | **Arthur** | Nós da AST e o visualizador textual da árvore. Classes base `Node`, `Expression` e `Visitor`, análise semântica (tabela de símbolos, escopos e tipos) e representação intermediária. Integração das etapas, os três comandos, programas de exemplo, testes de aceitação e documentação |
-| **Leticia** | Comandos no parser: programa, lista de itens, declaração, atribuição e saída |
+| **Leticia** | Implementação dos comandos no parser: programa, lista de itens, declaração, atribuição e saída. Implementação do limite configurável de passos da máquina virtual (`--step-limit`), elaboração do exemplo com expressões booleanas e estruturas de repetição e desenvolvimento de teste de comparação de bytecode. |
 | **Marcos** | Esqueleto do parser, com o cursor de tokens e o diagnóstico de erro, e as extensões `if`, `while` e `for`. Gerador de bytecode, com a resolução dos saltos e o mapa de origem, e a máquina virtual de pilha |
-| **Jhenifer** | Expressões aritméticas com associatividade à esquerda e os testes de precedência |
+| **Jhenifer** | Implementação das expressões aritméticas com associatividade à esquerda e desenvolvimento de testes de precedência e associatividade. Implementação inicial do rastreamento da execução da máquina virtual e inclusão do mapa de memória na inspeção do bytecode. |
 
 ## Como usar
 
@@ -127,6 +127,43 @@ $ python main.py examples/validos/fatorial.min
 > O `main.py` entrega à VM o bytecode da compilação que acabou de fazer e não lê nenhum `.bc` do
 > disco. Um erro de compilação nunca executa um bytecode antigo que tenha sobrado na pasta.
 
+### Rastrear a execução da máquina virtual
+
+A opção `--trace` permite acompanhar a execução das instruções de bytecode,
+exibindo o estado interno da máquina virtual antes de cada instrução.
+
+Pode ser utilizada tanto na execução integrada quanto na execução de um
+bytecode previamente compilado:
+
+```console
+python main.py examples/validos/exemplo_enunciado.min --trace
+python compilador.py examples/validos/exemplo_enunciado.min -o programa.bc
+python vm.py programa.bc --trace
+```
+
+Cada registro do rastreamento apresenta:
+
+| Campo | Significado |
+| :--- | :--- |
+| `PC` | índice da instrução atual |
+| `instrucao` | operação de bytecode |
+| `argumento` | argumento associado à instrução |
+| `pilha` | estado atual da pilha de operandos |
+| `memoria` | estado atual das posições de memória |
+
+Exemplo dos primeiros registros:
+
+```text
+[trace] PC=0 | instrucao=PUSH_INT | argumento=0 | pilha=[] | memoria=[None, None, None]
+[trace] PC=1 | instrucao=STORE | argumento=0 | pilha=[0] | memoria=[None, None, None]
+```
+
+O rastreamento é enviado para `stderr`, mantendo a saída original do programa
+em `stdout`. Por padrão, o modo trace permanece desativado.
+
+A funcionalidade permite acompanhar operações aritméticas, alterações na
+memória, manipulação da pilha e saltos durante a execução.
+
 ### Quando há erro
 
 Os diagnósticos saem na saída de erro, com a fase, a linha e a coluna:
@@ -148,6 +185,7 @@ $ python main.py examples/invalidos/execucao.min
 | `0` | sucesso |
 | `1` | erro de compilação (léxico, sintático ou semântico) |
 | `2` | erro de execução |
+
 
 ### Inspecionar as etapas
 
@@ -384,8 +422,7 @@ Há um arquivo de teste por etapa, em `tests/`, mais os de integração:
 | `vm/test_machine.py` | cada instrução e cada diagnóstico, com bytecode escrito à mão |
 | `integration/test_acceptance.py` | os testes de referência da seção G do enunciado |
 | `integration/test_examples.py` | os programas de `examples/` e as evidências |
-| `integration/test_commands.py` | os três comandos |
-
+| `integration/test_commands.py` | os três comandos, modo trace, limite de passos e preservação da saída do programa |
 Os programas de `examples/` têm o resultado esperado em `test_examples.py`:
 
 | Pasta | Programas |
