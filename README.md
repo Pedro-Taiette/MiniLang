@@ -164,6 +164,53 @@ em `stdout`. Por padrão, o modo trace permanece desativado.
 A funcionalidade permite acompanhar operações aritméticas, alterações na
 memória, manipulação da pilha e saltos durante a execução.
 
+### Limitar a execução da máquina virtual
+
+A opção `--step-limit` permite definir a quantidade máxima de instruções
+que a máquina virtual pode processar durante uma execução.
+
+Por padrão, o limite é de 1.000.000 de passos, evitando que programas com
+laços infinitos permaneçam em execução indefinidamente.
+
+```console
+python main.py examples/validos/exemplo_enunciado.min --step-limit 100
+python vm.py programa.bc --step-limit 100
+```
+
+O limite deve ser um número inteiro maior que zero. Caso seja excedido,
+a máquina virtual interrompe a execução, apresenta um diagnóstico e
+retorna o código de saída 2.
+
+Também é possível combinar o limite de passos com o modo trace:
+
+```console
+python main.py examples/validos/exemplo_enunciado.min --trace --step-limit 100
+```
+### Inspecionar o mapa de memória
+
+O mapa de memória apresenta a relação entre as posições de memória da
+máquina virtual, os identificadores internos e seus respectivos tipos.
+
+Essa funcionalidade auxilia na compreensão da tradução da representação
+intermediária para o bytecode.
+
+Para visualizar o mapa de memória junto às demais etapas da compilação:
+
+```console
+python main.py examples/validos/exemplo_enunciado.min --tudo
+```
+
+Exemplo de mapeamento:
+
+| Posição | Identificador interno | Tipo |
+| :--- | :--- | :--- |
+| 0 | s0 | int |
+| 1 | t1 | int |
+| 2 | t2 | int |
+
+O mapa permite identificar as posições destinadas às variáveis e aos
+temporários gerados durante a compilação.
+
 ### Quando há erro
 
 Os diagnósticos saem na saída de erro, com a fase, a linha e a coluna:
