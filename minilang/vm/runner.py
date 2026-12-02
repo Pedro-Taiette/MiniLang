@@ -7,7 +7,7 @@ from .machine import VirtualMachine
 EXECUTION_FAILED = 2        # codigo de saida quando a VM para com erro
 
 
-def run_bytecode(text: str, output, errors, step_limit=None) -> int:
+def run_bytecode(text: str, output, errors, step_limit=None, trace = False) -> int:
     """Recebe o artefato em JSON. A saída do programa vai para output e os diagnósticos para errors"""
     try:
         artifact = Artifact.from_json(text)
@@ -15,10 +15,12 @@ def run_bytecode(text: str, output, errors, step_limit=None) -> int:
         print(f"[execucao] {error}", file=errors)
         return EXECUTION_FAILED
 
+    trace_output = errors if trace else None
+
     if step_limit is None:
         machine = VirtualMachine(artifact)
     else:
-        machine = VirtualMachine(artifact, step_limit=step_limit)
+        machine = VirtualMachine(artifact, step_limit=step_limit, trace=trace_output)
     failure = None
     try:
         machine.run()
