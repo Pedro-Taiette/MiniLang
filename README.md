@@ -474,7 +474,7 @@ Os programas de `examples/` têm o resultado esperado em `test_examples.py`:
 
 | Pasta | Programas |
 | :--- | :--- |
-| `examples/validos/` | `exemplo_enunciado`, `expressoes`, `fatorial`, `fibonacci`, `primos`, `mdc`, `escopos` e `extensoes` |
+| `examples/validos/` | `exemplo_enunciado`, `expressoes`, `fatorial`, `fibonacci`, `primos`, `mdc`, `escopos`, `extensoes` e `booleanos_e_laco` |
 | `examples/fronteira/` | `vazio`, `blocos_vazios`, `formatacao` (CRLF, TAB e nomes como `ANDx`) e `limites` |
 | `examples/invalidos/` | `lexico`, `sintatico`, `semantico` e `execucao`, um por fase |
 
